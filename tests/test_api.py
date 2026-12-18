@@ -64,3 +64,27 @@ class ApiTests(TestCase):
                 response = client.post("/api/review", json=VALID)
                 self.assertEqual(response.status_code, 502)
                 self.assertNotIn("diagnostic", response.text)
+
+    def test_vertex_response_flows_through_verification_and_financial_policy(self):
+        from deal_review.vertex import VertexReviewer
+        from unittest.mock import Mock
+        import json
+
+        def model(url, body):
+            packet = json.loads(body["contents"][0]["parts"][0]["text"])["evidence"]
+            self.assertEqual({r["id"] for r in packet}, {"AC-02", "AC-03", "AC-05"})
+            clause = next(item for item in packet if item["id"] == "AC-03")
+            citation = json.dumps({"source_id": clause["id"], "quote": clause["text"]})
+            return {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": citation}]}}]}
+
+        post = Mock(side_effect=model)
+        reviewer = VertexReviewer("synthetic-project", "global", "gemini-test", post)
+        with patch.dict(os.environ, {"APP_MODE": "vertex", "K_SERVICE": "test"}, clear=True), patch(
+            "deal_review.vertex.VertexReviewer.from_env", return_value=reviewer
+        ):
+            with TestClient(create_app()) as client:
+                response = client.post("/api/review", json=VALID)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["metrics"]["headroom_usd"], -60_000)
+        self.assertEqual(response.json()["evidence"]["source_id"], "AC-03")
+        post.assert_called_once()

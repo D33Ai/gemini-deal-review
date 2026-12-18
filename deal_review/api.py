@@ -9,6 +9,7 @@ import time
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from .review import catalog, review, selector
 from .vertex import VertexError
@@ -77,7 +78,6 @@ def create_app() -> FastAPI:
             return JSONResponse({"error": "Expected deal_id and as_of only"}, 400)
 
         # Keep blocking ADC and Vertex I/O out of the ASGI event loop.
-        from starlette.concurrency import run_in_threadpool
 
         start = time.monotonic()
         try:

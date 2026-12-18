@@ -111,3 +111,21 @@ class VertexTests(unittest.TestCase):
             self.post.return_value = payload
             with self.subTest(payload=payload), self.assertRaises(VertexError):
                 self.reviewer.select(QUESTION, EVIDENCE)
+
+    def test_real_authorized_session_against_stubbed_http(self):
+        # The CI environment installs Google Auth. Core tests also work without it.
+        try:
+            from google.auth.credentials import AnonymousCredentials
+            from requests import Response
+        except ImportError:
+            self.skipTest("Install requirements-dev.txt for the transport contract")
+        reply = Response()
+        reply.status_code = 200
+        reply._content = json.dumps(envelope(json.dumps(CITATION))).encode()
+        with patch("google.auth.default", return_value=(AnonymousCredentials(), None)), patch(
+            "requests.adapters.HTTPAdapter.send", return_value=reply
+        ) as send:
+            reviewer = VertexReviewer("synthetic-project", "global", "gemini-test")
+            self.assertEqual(reviewer.select(QUESTION, EVIDENCE), CITATION)
+        send.assert_called_once()
+        self.assertEqual(send.call_args.kwargs["timeout"], (3, 20))

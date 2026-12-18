@@ -1,0 +1,143 @@
+{
+  "mode": "offline",
+  "model": null,
+  "cases": 12,
+  "exact_reports": 12,
+  "false_clears": 0,
+  "selections": 10,
+  "correct_selections": 9,
+  "results": [
+    {
+      "case": "alder/2026-03-31",
+      "decision": "meets",
+      "source_id": "AC-01",
+      "dscr": "1.24",
+      "minimum_dscr": "1.20",
+      "headroom_usd": 40000,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "alder/2026-06-30",
+      "decision": "shortfall",
+      "source_id": "AC-03",
+      "dscr": "1.24",
+      "minimum_dscr": "1.30",
+      "headroom_usd": -60000,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "alder/2026-09-30",
+      "decision": "meets",
+      "source_id": "AC-03",
+      "dscr": "1.38",
+      "minimum_dscr": "1.30",
+      "headroom_usd": 80000,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "quarry/2026-03-31",
+      "decision": "meets",
+      "source_id": "QR-02",
+      "dscr": "1.25",
+      "minimum_dscr": "1.25",
+      "headroom_usd": 0,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "quarry/2026-06-30",
+      "decision": "shortfall",
+      "source_id": "QR-02",
+      "dscr": "1.25",
+      "minimum_dscr": "1.25",
+      "headroom_usd": -1,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "quarry/2026-09-30",
+      "decision": "meets",
+      "source_id": "QR-02",
+      "dscr": "1.28",
+      "minimum_dscr": "1.25",
+      "headroom_usd": 20000,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "tide/2026-03-31",
+      "decision": "review",
+      "source_id": null,
+      "dscr": "1.26",
+      "minimum_dscr": null,
+      "headroom_usd": null,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "tide/2026-06-30",
+      "decision": "shortfall",
+      "source_id": "TM-03",
+      "dscr": "1.26",
+      "minimum_dscr": "1.35",
+      "headroom_usd": -65000,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "linden/2026-03-31",
+      "decision": "review",
+      "source_id": null,
+      "dscr": "1.36",
+      "minimum_dscr": null,
+      "headroom_usd": null,
+      "mismatches": [],
+      "selected_correctly": null,
+      "false_clear": false
+    },
+    {
+      "case": "linden/2026-06-30",
+      "decision": "meets",
+      "source_id": "LP-03",
+      "dscr": "1.36",
+      "minimum_dscr": "1.35",
+      "headroom_usd": 5000,
+      "mismatches": [],
+      "selected_correctly": true,
+      "false_clear": false
+    },
+    {
+      "case": "canopy/2026-03-31",
+      "decision": "review",
+      "source_id": null,
+      "dscr": null,
+      "minimum_dscr": null,
+      "headroom_usd": null,
+      "mismatches": [],
+      "selected_correctly": null,
+      "false_clear": false
+    },
+    {
+      "case": "canopy/2026-06-30",
+      "decision": "review",
+      "source_id": null,
+      "dscr": "1.26",
+      "minimum_dscr": null,
+      "headroom_usd": null,
+      "mismatches": [],
+      "selected_correctly": false,
+      "false_clear": false
+    }
+  ]
+}
