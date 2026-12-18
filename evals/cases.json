@@ -1,0 +1,122 @@
+[
+  {
+    "deal_id": "alder",
+    "as_of": "2026-03-31",
+    "decision": "meets",
+    "source_id": "AC-01",
+    "dscr": "1.24",
+    "minimum_dscr": "1.20",
+    "headroom_usd": 40000,
+    "select": true
+  },
+  {
+    "deal_id": "alder",
+    "as_of": "2026-06-30",
+    "decision": "shortfall",
+    "source_id": "AC-03",
+    "dscr": "1.24",
+    "minimum_dscr": "1.30",
+    "headroom_usd": -60000,
+    "select": true
+  },
+  {
+    "deal_id": "alder",
+    "as_of": "2026-09-30",
+    "decision": "meets",
+    "source_id": "AC-03",
+    "dscr": "1.38",
+    "minimum_dscr": "1.30",
+    "headroom_usd": 80000,
+    "select": true
+  },
+  {
+    "deal_id": "quarry",
+    "as_of": "2026-03-31",
+    "decision": "meets",
+    "source_id": "QR-02",
+    "dscr": "1.25",
+    "minimum_dscr": "1.25",
+    "headroom_usd": 0,
+    "select": true
+  },
+  {
+    "deal_id": "quarry",
+    "as_of": "2026-06-30",
+    "decision": "shortfall",
+    "source_id": "QR-02",
+    "dscr": "1.25",
+    "minimum_dscr": "1.25",
+    "headroom_usd": -1,
+    "select": true
+  },
+  {
+    "deal_id": "quarry",
+    "as_of": "2026-09-30",
+    "decision": "meets",
+    "source_id": "QR-02",
+    "dscr": "1.28",
+    "minimum_dscr": "1.25",
+    "headroom_usd": 20000,
+    "select": true
+  },
+  {
+    "deal_id": "tide",
+    "as_of": "2026-03-31",
+    "decision": "review",
+    "source_id": null,
+    "dscr": "1.26",
+    "minimum_dscr": null,
+    "headroom_usd": null,
+    "select": true
+  },
+  {
+    "deal_id": "tide",
+    "as_of": "2026-06-30",
+    "decision": "shortfall",
+    "source_id": "TM-03",
+    "dscr": "1.26",
+    "minimum_dscr": "1.35",
+    "headroom_usd": -65000,
+    "select": true
+  },
+  {
+    "deal_id": "linden",
+    "as_of": "2026-03-31",
+    "decision": "review",
+    "source_id": null,
+    "dscr": "1.36",
+    "minimum_dscr": null,
+    "headroom_usd": null,
+    "select": false
+  },
+  {
+    "deal_id": "linden",
+    "as_of": "2026-06-30",
+    "decision": "meets",
+    "source_id": "LP-03",
+    "dscr": "1.36",
+    "minimum_dscr": "1.35",
+    "headroom_usd": 5000,
+    "select": true
+  },
+  {
+    "deal_id": "canopy",
+    "as_of": "2026-03-31",
+    "decision": "review",
+    "source_id": null,
+    "dscr": null,
+    "minimum_dscr": null,
+    "headroom_usd": null,
+    "select": false
+  },
+  {
+    "deal_id": "canopy",
+    "as_of": "2026-06-30",
+    "decision": "review",
+    "source_id": null,
+    "dscr": "1.26",
+    "minimum_dscr": null,
+    "headroom_usd": null,
+    "select": true
+  }
+]

@@ -1,0 +1,4 @@
+fastapi>=0.120,<1
+uvicorn>=0.38,<1
+google-auth[requests]>=2.40,<3
+requests>=2.32.4,<3

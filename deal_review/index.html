@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini Deal Review</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #122c40;
+  --muted: #526878;
+  --line: #dfe5e6;
+  --teal: #007565;
+  --blue: #23599a;
+  --paper: #f6f7f4;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, dl, dd, blockquote { margin: 0 }
+header { color: white; background: #102d40 }
+.wrap { width: min(1080px, 92%); margin: auto }
+nav, .split, .line { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+nav { padding: 19px 0 }
+.brand { font-weight: 650; letter-spacing: -.025em; display: flex; gap: 11px; align-items: center }
+.mark { display: flex; height: 21px; gap: 3px; align-items: end }
+.mark span { width: 5px; height: 100%; background: #71ddc6; border-radius: 1px }
+.mark span:first-child { height: 42% }
+.mark span:nth-child(2) { height: 72% }
+#mode { font-size: .81rem; color: #c6e3ea }
+main { padding: clamp(26px, 5vw, 55px) 0 }
+h1 { font-size: clamp(1.85rem, 4.3vw, 2.7rem); line-height: 1.1; letter-spacing: -.045em }
+.intro { color: var(--muted); font-size: .94rem; margin: 9px 0 25px }
+form { display: grid; grid-template-columns: 1.6fr 1fr auto; align-items: end; gap: 15px }
+label { display: grid; min-width: 0; gap: 6px; font-size: .825rem; font-weight: 600 }
+select, button { height: 46px; border-radius: 7px; font: inherit; font-size: .94rem; padding: 0 12px }
+select { background: white; width: 100%; color: var(--ink); border: 1px solid #bdcbcd; font-weight: 450 }
+button { cursor: pointer; background: var(--teal); color: white; padding: 0 28px; border: 0; font-weight: 600 }
+button:hover { background: #005d52 }
+button:disabled, select:disabled { opacity: .64; cursor: default }
+:focus-visible { outline: 3px solid #2d6cc0; outline-offset: 3px }
+#notice { margin: 22px 0 0; color: var(--muted) }
+#notice.error { color: #983724 }
+.split { margin: 34px 0 16px; border-top: 1px solid #d5dcdd; padding-top: 25px }
+h2 { letter-spacing: -.03em; line-height: 1.25; font-size: 1.4rem; overflow-wrap: anywhere }
+#period { color: var(--muted); margin-top: 4px; font-size: .875rem }
+#status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; font-weight: 600;
+  white-space: nowrap; font-size: .84rem; border-radius: 20px; color: #85490f; background: #faefd6 }
+#status::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: currentColor }
+#status.meets { background: #def3eb; color: #076650 }
+#status.shortfall { background: #fbe7e2; color: #983724 }
+.cards { display: grid; grid-template-columns: 1.08fr 1fr; gap: 18px }
+article { background: white; padding: clamp(20px, 3.3vw, 31px); min-width: 0; border-radius: 13px;
+  border: 1px solid var(--line); box-shadow: 0 2px 5px #102d4004 }
+h3 { font-weight: 600; font-size: 1.04rem; letter-spacing: -.018em; margin-bottom: 22px }
+.line { font-size: .875rem; color: var(--muted) }
+.line strong { font-size: 1.06rem; color: var(--ink) }
+.track { border-radius: 3px; overflow: hidden; background: #edf1f2; height: 10px; margin: 6px 0 15px }
+.fill { display: block; height: 100%; background: var(--blue); border-radius: 3px }
+#requiredBar { background: #8094a7 }
+dl, .summary { margin-top: 24px; padding-top: 17px; border-top: 1px solid var(--line) }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: .9rem }
+dt, .meta { color: var(--muted) }
+dd { text-align: right; font-weight: 600 }
+dd.negative { color: #a33c22 }
+blockquote { font: 1.17rem/1.5 Georgia, serif; border-left: 3px solid var(--teal);
+  padding-left: 17px; margin: 0 0 15px; overflow-wrap: anywhere }
+.meta { font-size: .8rem; overflow-wrap: anywhere }
+#source { color: var(--blue); font-weight: 600; margin-right: 8px }
+.summary { font-size: .93rem; line-height: 1.6; overflow-wrap: anywhere }
+.summary strong { display: block; margin-bottom: 4px }
+footer { margin-top: 18px }
+@media (max-width: 740px) {
+  .cards { grid-template-columns: 1fr; gap: 12px }
+  nav, .split { flex-direction: column; align-items: flex-start; gap: 8px }
+  nav { padding: 13px 0 }
+  form { grid-template-columns: minmax(0, 1fr) auto; gap: 12px }
+  label:first-child { grid-column: 1/-1 }
+  button { padding: 0 17px }
+  select { font-size: 1rem }
+  .intro { margin-bottom: 18px }
+  .split { margin-top: 24px; padding-top: 20px }
+  dl { column-gap: 5px; font-size: .84rem }
+}
+@media (max-width: 370px) { form { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Review environment">
+  <div class="brand"><span class="mark" aria-hidden="true"><span></span><span></span><span></span></span>Gemini Deal Review</div>
+  <span id="mode"></span>
+</nav></header>
+<main class="wrap">
+  <h1>Debt service coverage</h1>
+  <p class="intro">Compare income against the loan covenant. Synthetic data for screening only.</p>
+  <form id="controls">
+    <label>Deal<select id="deal" required disabled></select></label>
+    <label>As of<select id="date" required disabled></select></label>
+    <button id="run" disabled type="submit">Run review</button>
+  </form>
+  <p id="notice" role="status">Loading deals…</p>
+  <section id="results" aria-labelledby="name" aria-live="polite" hidden>
+    <div class="split">
+      <div><h2 id="name"></h2><p id="period"></p></div>
+      <span id="status"></span>
+    </div>
+    <div class="cards">
+      <article>
+        <h3>Coverage ratio</h3>
+        <div class="line">Calculated DSCR<strong id="observed"></strong></div>
+        <div class="track" aria-hidden="true"><span class="fill" id="observedBar"></span></div>
+        <div class="line">Covenant minimum<strong id="required"></strong></div>
+        <div class="track" aria-hidden="true"><span class="fill" id="requiredBar"></span></div>
+        <dl>
+          <dt>Net operating income</dt><dd id="noi"></dd>
+          <dt>Annual debt service</dt><dd id="debt"></dd>
+          <dt>Income headroom</dt><dd id="headroom"></dd>
+        </dl>
+      </article>
+      <article>
+        <h3>Covenant evidence</h3>
+        <blockquote id="quote"></blockquote>
+        <p id="citation" class="meta"><span id="source"></span><span id="effective"></span></p>
+        <div class="summary"><strong>Screening result</strong><p id="reason"></p></div>
+      </article>
+    </div>
+    <footer class="meta" id="trace"></footer>
+  </section>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const set = (id, value) => { el(id).textContent = value; };
+const usd = new Intl.NumberFormat('en-US', {
+  currency: 'USD', style: 'currency', maximumFractionDigits: 0
+});
+const day = new Intl.DateTimeFormat('en-US', {
+  month: 'short', year: 'numeric', day: 'numeric', timeZone: 'UTC'
+});
+const labels = { meets: 'Meets minimum', shortfall: 'Below minimum', review: 'Review required' };
+let catalog;
+let busy = false;
+const current = () => catalog.deals[el('deal').selectedIndex];
+
+function notice(text, error = false) {
+  el('results').hidden = true;
+  el('notice').hidden = false;
+  el('notice').classList.toggle('error', error);
+  set('notice', text);
+}
+
+function enable(active) {
+  for (const id of ['deal', 'date', 'run']) el(id).disabled = !active;
+  set('run', busy ? 'Reviewing…' : 'Run review');
+}
+
+function reset() {
+  notice(catalog.mode === 'vertex'
+    ? 'Run review sends the selected synthetic evidence to Gemini and may incur usage charges.'
+    : 'Run review to check this reporting period.');
+}
+
+function changeDeal() {
+  const dates = current().as_of.slice().reverse();
+  el('date').replaceChildren(...dates.map(d => new Option(day.format(new Date(d)), d)));
+  reset();
+}
+
+function render(data) {
+  const { metrics: m, evidence: ev } = data;
+  if (data.deal_id !== current().id || data.as_of !== el('date').value ||
+      data.mode !== catalog.mode || !Object.hasOwn(labels, data.decision)) {
+    throw new Error('Unexpected review response');
+  }
+  set('name', current().name);
+  set('period', current().sector + ' · ' + day.format(new Date(data.as_of)));
+  set('status', labels[data.decision]);
+  el('status').className = data.decision;
+  const scale = Math.max(1, Number(m.dscr), Number(m.minimum_dscr)) * 1.08;
+  for (const [id, ratio] of [['observed', m.dscr], ['required', m.minimum_dscr]]) {
+    set(id, ratio == null ? 'Unavailable' : ratio + '×');
+    el(id + 'Bar').style.width = (Number(ratio) / scale * 100) + '%';
+  }
+  set('noi', usd.format(m.noi_usd));
+  set('debt', usd.format(m.annual_debt_service_usd));
+  set('headroom', m.headroom_usd == null ? '—' : usd.format(m.headroom_usd));
+  el('headroom').classList.toggle('negative', m.headroom_usd < 0);
+  set('quote', ev ? ev.quote : 'No verified clause available.');
+  el('citation').hidden = !ev;
+  set('source', ev ? ev.source_id : '');
+  set('effective', ev ? 'Effective ' + day.format(new Date(ev.effective_date)) : '');
+  set('reason', data.reason);
+  set('trace', 'Review ID · ' + data.request_id);
+  el('notice').hidden = true;
+  el('results').hidden = false;
+}
+
+async function review() {
+  if (!catalog || busy) return;
+  busy = true;
+  enable(false);
+  notice('Checking coverage and evidence…');
+  try {
+    const response = await fetch('/api/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deal_id: current().id, as_of: el('date').value })
+    });
+    if (!response.ok) throw new Error('Review unavailable');
+    render(await response.json());
+  } catch {
+    notice('Review unavailable. Check the service before retrying.', true);
+  } finally {
+    busy = false;
+    enable(true);
+  }
+}
+
+async function load() {
+  try {
+    const response = await fetch('/api/catalog');
+    if (!response.ok) throw new Error('Catalog unavailable');
+    catalog = await response.json();
+    if (!['offline', 'vertex'].includes(catalog.mode) || !catalog.deals.length) {
+      throw new Error('Invalid catalog');
+    }
+    set('mode', catalog.mode === 'offline' ? 'Offline deterministic baseline' : 'Gemini on Vertex AI');
+    el('deal').replaceChildren(...catalog.deals.map(d => new Option(d.name, d.id)));
+    changeDeal();
+    enable(true);
+    if (catalog.mode === 'offline') await review();
+  } catch {
+    enable(false);
+    notice('Deal catalog unavailable. Reload to try again.', true);
+  }
+}
+el('deal').addEventListener('change', changeDeal);
+el('date').addEventListener('change', reset);
+el('controls').addEventListener('submit', event => { event.preventDefault(); review(); });
+load();
+</script>
+</body>
+</html>
