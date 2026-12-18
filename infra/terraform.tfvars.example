@@ -1,0 +1,5 @@
+# Replace all placeholders before planning. This digest is fictitious.
+project_id   = "example-deals-123"
+image        = "us-central1-docker.pkg.dev/example-deals-123/demos/review@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+gemini_model = "REPLACE_WITH_SUPPORTED_GEMINI_ID"
+invokers     = ["user:reviewer@example.com"]
