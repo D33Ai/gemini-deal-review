@@ -2,9 +2,17 @@
 
 ## Deployment boundary
 
-Each service contains the same small fictional catalog. An authorized caller can review **every** deal in that deployment. This design has one trust boundary per deployment. It has no end-user roles or record-level entitlements. Do not replace the fixtures with client data.
+Each service contains fictional records in two synthetic tenants. An authorized
+Cloud Run invoker still needs an independently verified application identity.
+A server-side entitlement join restricts catalog metadata, financial periods and
+evidence to assigned tenant/deal keys. The process-local synthetic policy store is
+not a durable cloud authorization system. Do not replace fixtures with client data.
+See [access control](access-control.md) for the exact policy, access matrix and limitations.
 
-The HTTP application accepts a deal ID and a listed reporting date. It rejects free-form prompts, user-supplied amounts, role overrides, repeated JSON keys and payloads over 1 KiB. Cloud Run performs the invocation check. Running Uvicorn directly does not authenticate callers. Keep the local server and proxy on loopback.
+The HTTP application accepts only a deal ID and listed date. It rejects free-form
+prompts, user-supplied amounts, role overrides, repeated JSON keys and large
+payloads. Missing application identity is 401; unentitled and unknown records
+return the same 404. Keep the synthetic local server on loopback.
 
 ## Build and deploy deliberately
 
@@ -21,13 +29,12 @@ gcloud artifacts docker images describe "$IMAGE:$REVISION" --format='value(image
 ```
 
 3. Follow the [Terraform runbook](../infra/README.md) with the digest, an explicit model ID and named invokers. Inspect the plan for the exact service account, custom role, project, location and service-level binding. Review inherited permissions. Store state and plans outside the repository. Require human approval before applying a reviewed plan.
-4. Confirm anonymous requests are denied. For an interactive reviewer with permission to describe and invoke the service, use the [authenticated local proxy](https://docs.cloud.google.com/sdk/gcloud/reference/run/services/proxy).
-
-```sh
-gcloud run services proxy gemini-deal-review --project="$PROJECT_ID" --region="$REGION" --port=8080
-```
-
-Visit http://127.0.0.1:8080 and confirm the mode says **Gemini on Vertex AI**. No inference should occur until you click **Run review**. Do not share an authenticated proxy.
+4. Configure the explicit application audience and verified subject mapping in
+the Terraform inputs. The cloud browser SSO flow is not implemented; use a reviewed
+HTTPS API client with a Cloud Run invocation credential in `Authorization` and an
+independently verified app ID token in `X-Deal-Identity`. Do not paste live tokens
+into a demo page or store them in source. Run the [cloud acceptance plan](access-control.md#cloud-design--not-deployed-or-cloud-tested)
+before promotion.
 
 ## Acceptance checklist for a live environment
 
@@ -35,6 +42,9 @@ Visit http://127.0.0.1:8080 and confirm the mode says **Gemini on Vertex AI**. N
 | --- | --- |
 | No token, or a valid caller outside the permitted set | Request denied before application execution |
 | Approved caller, GET /healthz | 200, mode vertex. This checks the process only. |
+| IAM-approved caller without valid app identity, GET /api/catalog | 401, no deal metadata |
+| Authenticated limited reviewer requests a deal outside their membership | 404, no model call |
+| North and south reviewers both request alder / June | Distinct source and financial result (AC-03 versus SA-01) |
 | Unknown deal, POST /api/review | 404 without a model call |
 | Linden Point, March | Conflicting signed terms. Manual review without a model call. |
 | Quarry Row, June | Verified QR-02 and a one-dollar shortfall, even though both displayed ratios are 1.25× |
@@ -49,6 +59,6 @@ Run the [model evaluation](../evals/README.md) separately. It exercises the adap
 - **Unexpected change in outcomes.** Compare the same snapshot, effective clause, source ID and model choice. A valid quote can still be irrelevant. Keep the case in human review while investigating.
 - **Rollback.** Restore the last reviewed image digest and model configuration through Terraform. Check the plan, then repeat the authenticated probes. If the provider is unavailable, suspend use instead of changing the service to baseline mode.
 
-Application logs include a generated review ID for completed requests, mode, disposition and elapsed time. The application omits prompts, raw response bodies and financial inputs from logs. Platform access logs are separate. Repeated submissions are independent and may each cost money. This reference lacks end-user quotas, a durable execution ledger, idempotent billing and a production audit store. Add those controls before putting real workflows behind it.
+The process-local entitlement store is not a durable authorization/audit service. Application logs include a generated review ID for completed requests, mode, disposition and elapsed time. The application omits prompts, raw response bodies and financial inputs from logs. Platform access logs are separate. Repeated submissions are independent and may each cost money. This reference lacks end-user quotas, a durable execution ledger, idempotent billing and a production audit store. Add those controls before putting real workflows behind it.
 
 [Registry authentication](https://cloud.google.com/artifact-registry/docs/docker/authentication) · [Model locations](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations) · [Service identity](https://cloud.google.com/run/docs/securing/service-identity)

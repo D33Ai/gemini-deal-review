@@ -1,10 +1,14 @@
 mock_provider "google" {}
 
 variables {
-  project_id   = "example-deals-123"
-  image        = "us-central1-docker.pkg.dev/example-deals-123/demos/review@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  gemini_model = "gemini-test"
-  invokers     = ["group:reviewers@example.com"]
+  project_id             = "example-deals-123"
+  image                  = "us-central1-docker.pkg.dev/example-deals-123/demos/review@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  gemini_model           = "gemini-test"
+  invokers               = ["group:reviewers@example.com"]
+  deal_identity_audience = "synthetic-app"
+  deal_identity_subjects = {
+    "synthetic-sub" = "north-limited"
+  }
 }
 
 run "reviewer_and_runtime_boundaries" {
@@ -17,6 +21,15 @@ run "reviewer_and_runtime_boundaries" {
       toset(google_cloud_run_v2_service_iam_binding.reviewers.members) == toset(["group:reviewers@example.com"])
     )
     error_message = "Require the IAM check and the exact set of authorized service invokers."
+  }
+
+  assert {
+    condition = (
+      ({ for env in google_cloud_run_v2_service.review.template[0].containers[0].env : env.name => env.value })["DEAL_AUTH_MODE"] == "google" &&
+      ({ for env in google_cloud_run_v2_service.review.template[0].containers[0].env : env.name => env.value })["DEAL_IDENTITY_AUDIENCE"] == var.deal_identity_audience &&
+      ({ for env in google_cloud_run_v2_service.review.template[0].containers[0].env : env.name => env.value })["DEAL_IDENTITY_SUBJECTS_JSON"] == jsonencode(var.deal_identity_subjects)
+    )
+    error_message = "Cloud Run must require explicit Google application identity configuration."
   }
 
   assert {
@@ -62,4 +75,24 @@ run "reject_cross_project_image" {
   }
 
   expect_failures = [var.image]
+}
+
+run "reject_empty_app_audience" {
+  command = plan
+
+  variables {
+    deal_identity_audience = ""
+  }
+
+  expect_failures = [var.deal_identity_audience]
+}
+
+run "reject_unknown_app_subject_mapping" {
+  command = plan
+
+  variables {
+    deal_identity_subjects = { "synthetic-sub" = "admin" }
+  }
+
+  expect_failures = [var.deal_identity_subjects]
 }

@@ -3,13 +3,54 @@
 [![Application checks](https://github.com/D33Ai/gemini-deal-review/actions/workflows/checks.yml/badge.svg)](https://github.com/D33Ai/gemini-deal-review/actions/workflows/checks.yml)
 [![Terraform policy](https://github.com/D33Ai/gemini-deal-review/actions/workflows/terraform.yml/badge.svg)](https://github.com/D33Ai/gemini-deal-review/actions/workflows/terraform.yml)
 
-**Can a loan fall below its covenant even when both ratios on screen read 1.25×?** Yes. In the Quarry Row example, annual income is one dollar below the required amount. The displayed ratio rounds up. The application catches the shortfall using the original dollar amounts.
+Gemini Deal Review checks whether a commercial real estate loan meets its debt service coverage ratio (DSCR) covenant. The application checks the reviewer's access before retrieving evidence. Gemini can select a signed clause, and Python verifies the citation and calculates the result in whole dollars.
 
-This reference application screens five fictional commercial real estate loans. Gemini on Vertex AI can select a signed source clause. Python checks its exact wording and calculates debt service coverage. Ambiguous terms go to a human reviewer.
+**Why the dollar check matters**
 
-[Try it locally](#run-locally) · [Gemini adapter](deal_review/vertex.py) · [Evaluation cases](evals/README.md) · [Cloud Run and IAM](infra/README.md) · [Mobile view](docs/alder-390.png)
+Quarry Row shows 1.25× for both actual and required coverage. Its annual income is $999,999 against a $1,000,000 requirement. The system flags the $1 shortfall even though the displayed ratios match.
 
-![Offline analyst view of Alder Court showing 1.24 times coverage versus a 1.30 minimum and a $60,000 shortfall](docs/alder-1280.png)
+[Run locally](#run-locally) · [Architecture](#architecture) · [Test results](#test-results) · [Access policy](docs/access-control.md) · [Evaluation cases](evals/README.md)
+
+## Architecture
+
+[![The API verifies the reviewer, joins tenant and deal membership, and sends only authorized signed clauses to the selector. Python verifies the citation and calculates coverage.](docs/access-architecture.png)](docs/access-architecture.png)
+
+The [access layer](deal_review/access.py) adapts the membership check from [Lease Evidence Retrieval](https://github.com/D33Ai/lease-evidence-retrieval/blob/main/retrieval.py). Each catalog and review request resolves the reviewer's tenant and checks explicit deal grants. A missing or invalid identity returns `401`. Denied and unknown deals both return `404` before the selector runs.
+
+Two fictional tenants use the same deal ID, `alder`. The June 30, 2026 review shows how the authenticated identity determines which evidence and figures the reviewer receives.
+
+| Reviewer | Deal | Signed source | Minimum DSCR | Income headroom |
+| --- | --- | --- | ---: | ---: |
+| North limited | Alder Court | AC-03 | 1.30× | −$60,000 |
+| South reviewer | South Alder | SA-01 | 1.60× | +$200,000 |
+
+The [selector](deal_review/vertex.py) receives active clause IDs and text. Net operating income and debt service stay in Python. The [financial policy](deal_review/review.py) verifies the source ID and exact quote, checks the wording, and rounds required income up to the next whole dollar. Conflicting or ambiguous terms go to human review.
+
+## Test results
+
+The local Python 3.12 run used synthetic data, an offline lexical selector and mocked Google services. The [saved financial scorecard](evals/offline.json) matched the new run byte for byte.
+
+| Check | Local result |
+| --- | ---: |
+| [Access and tenant isolation tests](tests/test_access.py) | **14/14 passed** |
+| Financial reports matching the original gold labels | **12/12** |
+| Financial cases repeated through the authenticated API | **12/12** |
+| Incorrect clearances | **0** |
+| Correct source selections or abstentions before verification | 9/10 |
+| Cases sent to manual review before selection | 2 |
+| Full Python test suite, including access tests | 42 passed, 1 skipped |
+
+The offline selector chose Canopy Hall's seasonal clause. The verifier detected two possible floors and sent it to manual review, preserving the correct final outcome. The skipped test requires Google’s authenticated HTTP transport dependencies. These results measure the synthetic regression cases. Live Gemini accuracy and Google Cloud access controls remain unverified.
+
+After [installing the dependencies](#run-locally), reproduce the local checks with
+
+```sh
+python -m unittest discover -s tests -v
+python -m evals.run --json > report.json
+diff -u evals/offline.json report.json
+```
+
+[Application checks](.github/workflows/checks.yml) also exercise the container and browser at 390 and 1280 pixels. [Terraform policy tests](infra/tests/policy.tftest.hcl) use a mock provider and plan-only runs.
 
 ## Run locally
 
@@ -21,17 +62,16 @@ cd gemini-deal-review
 python3 -m evals.run
 ```
 
-To run the interface and tests on macOS or Linux, use a Python 3.12 environment.
+To run the browser demo on macOS or Linux, install the application and test dependencies. Keep the server on loopback because the demo tokens are public.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m unittest discover -s tests -v
-APP_MODE=offline uvicorn deal_review.api:create_app --factory --host 127.0.0.1 --port 8080
+APP_MODE=offline DEAL_AUTH_MODE=synthetic uvicorn deal_review.api:create_app --factory --host 127.0.0.1 --port 8080 --no-access-log --no-proxy-headers
 ```
 
-Open [localhost](http://127.0.0.1:8080). Select a deal and reporting date, then click **Run review**.
+Open [localhost](http://127.0.0.1:8080) with `demo-north-full` to try all five benchmark loans. Select **Reset demo** and switch between `demo-north-limited` and `demo-south-reviewer` to compare the June `alder` records. Use `demo-north-empty` to see a reviewer with no assignments.
 
 | Deal | What to try | What should happen |
 | --- | --- | --- |
@@ -41,47 +81,18 @@ Open [localhost](http://127.0.0.1:8080). Select a deal and reporting date, then 
 | Linden Point | Select March | Conflicting signed terms trigger manual review before any model call. |
 | Canopy Hall | Select June | A seasonal floor requires human interpretation. |
 
-## What runs where
+### Analyst view
 
-```mermaid
-flowchart TD
-    A[Authorized reviewer] -->|Cloud Run IAM| B[FastAPI on Cloud Run]
-    B --> C[Filter signed clauses by deal and date]
-    C -->|Conflict or invalid debt| H[Manual review]
-    C -->|Source IDs and text only| D[Gemini on Vertex AI]
-    D -->|ID and verbatim quote| E[Verify source and wording]
-    E -->|Unsupported terms| H
-    E -->|Fixed minimum| F[Python coverage calculation]
-    B -->|Income and debt service| F
-    F --> G[Cited screening result]
-```
+[![Alder Court offline review showing a $60,000 shortfall](docs/alder-1280.png)](docs/alder-1280.png)
 
-The runtime identity receives a custom prediction role. Named reviewers receive service invocation access. The Cloud Run endpoint is internet reachable and requires IAM authentication. A deployment represents one shared review workspace.
+[Mobile view](docs/alder-390.png)
 
-The offline mode substitutes a simple lexical selector. The evidence check and financial policy are shared across both modes. The public CI uses this baseline and simulated Gemini response envelopes. **Live inference and deployment require separate acceptance testing.**
+## Google Cloud and limitations
 
-## Evaluation results
+The local demo uses public synthetic identities and an in-memory SQLite permission store per process. Revocation takes effect on the next request to that process. Real customer data would require durable permissions, consistent revocation across instances and a reviewed identity lifecycle.
 
-| Check | Offline result |
-| --- | ---: |
-| Exact final reports against fixed labels | 12 / 12 |
-| Correct source selection or abstention before policy checks | 9 / 10 |
-| Incorrectly cleared cases | 0 |
-| Cases routed to a reviewer before selection | 2 |
+The [Terraform configuration](infra/README.md) separates Cloud Run invocation access from the application's Google ID token check. Cloud mode expects an API client that supplies both credentials. The browser demo supports synthetic sign-in only.
 
-The baseline selected the conditional Canopy Hall clause. The verifier rejected it because the text specified two seasonal floors. The final report was correct despite the retrieval error. The [scorecard](evals/offline.json) exposes both outcomes. These are designed regression cases, not estimates of real loan performance or Gemini quality.
-
-## Engineering decisions
-
-- **Limit what the model can influence.** The browser supplies only a deal ID and reporting date. The model receives active synthetic passages. It cannot write financial inputs or return an approval.
-- **Make failures visible.** A valid abstention produces a review result. Invalid or blocked responses and transport failures return an error. There is no automatic second inference or hidden fallback.
-- **Use exact amounts.** The [policy](deal_review/review.py) calculates net operating income divided by annual debt service for display. It compares whole-dollar income with the covenant floor times annual debt service, rounded up to the next whole dollar where needed.
-- **Test before spending.** [CI](.github/workflows/checks.yml) exercises Python, the built container and browser flows at 390 and 1280 pixels. [Terraform tests](infra/tests/policy.tftest.hcl) inspect mock plans without cloud credentials.
-
-## Google Cloud
-
-Start with the [operator guide](docs/operations.md) for image publishing, access checks, failure handling and rollback. The [Terraform module](infra) expects an existing image digest in a dedicated project, an explicit Gemini model and named invokers. [Live evaluation](evals/README.md#optional-live-evaluation) is opt-in and can incur charges.
-
-This is a screening demonstration with curated single-sentence extracts. It has no PDF ingestion, live customer records, autonomous lending decisions or production authorization certification.
+No GCP deployment or live inference was performed for this upgrade. See the [operator guide](docs/operations.md) for the remaining checks. [Live model evaluation](evals/README.md#optional-live-evaluation) is opt-in and can incur charges.
 
 Kellar A. Moore · D33 AI · Developed with AI coding assistance.

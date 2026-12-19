@@ -36,12 +36,14 @@ h1 { font-size: clamp(1.85rem, 4.3vw, 2.7rem); line-height: 1.1; letter-spacing:
 .intro { color: var(--muted); font-size: .94rem; margin: 9px 0 25px }
 form { display: grid; grid-template-columns: 1.6fr 1fr auto; align-items: end; gap: 15px }
 label { display: grid; min-width: 0; gap: 6px; font-size: .825rem; font-weight: 600 }
-select, button { height: 46px; border-radius: 7px; font: inherit; font-size: .94rem; padding: 0 12px }
-select { background: white; width: 100%; color: var(--ink); border: 1px solid #bdcbcd; font-weight: 450 }
+select, button, input { height: 46px; border-radius: 7px; font: inherit; font-size: .94rem; padding: 0 12px }
+select, input { background: white; width: 100%; color: var(--ink); border: 1px solid #bdcbcd; font-weight: 450 }
 button { cursor: pointer; background: var(--teal); color: white; padding: 0 28px; border: 0; font-weight: 600 }
 button:hover { background: #005d52 }
-button:disabled, select:disabled { opacity: .64; cursor: default }
+button:disabled, select:disabled, input:disabled { opacity: .64; cursor: default }
 :focus-visible { outline: 3px solid #2d6cc0; outline-offset: 3px }
+#auth { grid-template-columns: minmax(0, 1fr) auto; margin-bottom: 20px; max-width: 580px }
+#sign-out { height: 32px; padding: 0 12px; background: #305466; font-size: .8rem }
 #notice { margin: 22px 0 0; color: var(--muted) }
 #notice.error { color: #983724 }
 .split { margin: 34px 0 16px; border-top: 1px solid #d5dcdd; padding-top: 25px }
@@ -88,14 +90,18 @@ footer { margin-top: 18px }
 @media (max-width: 370px) { form { grid-template-columns: 1fr } }
 </style>
 </head>
-<body>
+<body data-auth-mode="<!-- AUTH_MODE -->">
 <header><nav class="wrap" aria-label="Review environment">
   <div class="brand"><span class="mark" aria-hidden="true"><span></span><span></span><span></span></span>Gemini Deal Review</div>
-  <span id="mode"></span>
+  <span id="mode"></span><button id="sign-out" type="button" hidden>Reset demo</button>
 </nav></header>
 <main class="wrap">
   <h1>Debt service coverage</h1>
   <p class="intro">Compare income against the loan covenant. Synthetic data for screening only.</p>
+  <form id="auth" hidden>
+    <label>Synthetic identity token<input id="identity" type="password" autocomplete="off" required placeholder="demo-north-full"></label>
+    <button id="sign-in" type="submit">Open workspace</button>
+  </form>
   <form id="controls">
     <label>Deal<select id="deal" required disabled></select></label>
     <label>As of<select id="date" required disabled></select></label>
@@ -142,6 +148,9 @@ const day = new Intl.DateTimeFormat('en-US', {
 });
 const labels = { meets: 'Meets minimum', shortfall: 'Below minimum', review: 'Review required' };
 let catalog;
+let identity = "";
+const synthetic = document.body.dataset.authMode === "synthetic";
+const identityHeaders = () => identity ? {"X-Deal-Identity": "Bearer " + identity} : {};
 let busy = false;
 const current = () => catalog.deals[el('deal').selectedIndex];
 
@@ -206,7 +215,7 @@ async function review() {
   try {
     const response = await fetch('/api/review', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...identityHeaders() },
       body: JSON.stringify({ deal_id: current().id, as_of: el('date').value })
     });
     if (!response.ok) throw new Error('Review unavailable');
@@ -221,26 +230,52 @@ async function review() {
 
 async function load() {
   try {
-    const response = await fetch('/api/catalog');
+    const response = await fetch('/api/catalog', {headers: identityHeaders()});
     if (!response.ok) throw new Error('Catalog unavailable');
     catalog = await response.json();
-    if (!['offline', 'vertex'].includes(catalog.mode) || !catalog.deals.length) {
+    if (!['offline', 'vertex'].includes(catalog.mode) || !Array.isArray(catalog.deals)) {
       throw new Error('Invalid catalog');
     }
     set('mode', catalog.mode === 'offline' ? 'Offline deterministic baseline' : 'Gemini on Vertex AI');
+    if (synthetic) {
+      el('auth').hidden = true;
+      el('sign-out').hidden = false;
+    }
+    if (!catalog.deals.length) {
+      enable(false);
+      notice('No deals assigned to this identity.');
+      return;
+    }
     el('deal').replaceChildren(...catalog.deals.map(d => new Option(d.name, d.id)));
     changeDeal();
     enable(true);
     if (catalog.mode === 'offline') await review();
   } catch {
     enable(false);
-    notice('Deal catalog unavailable. Reload to try again.', true);
+    identity = '';
+    catalog = null;
+    notice(synthetic ? 'Identity not accepted. Check your synthetic token.'
+      : 'Application identity required. Use the authenticated API client.', true);
   }
 }
 el('deal').addEventListener('change', changeDeal);
 el('date').addEventListener('change', reset);
 el('controls').addEventListener('submit', event => { event.preventDefault(); review(); });
-load();
+el('auth').addEventListener('submit', async event => {
+  event.preventDefault();
+  el('sign-in').disabled = true;
+  identity = el('identity').value;
+  el('identity').value = '';
+  await load();
+  el('sign-in').disabled = false;
+});
+el('sign-out').addEventListener('click', () => location.reload());
+if (synthetic) {
+  el('auth').hidden = false;
+  notice('Enter a synthetic identity token to see assigned deals.');
+} else {
+  load();
+}
 </script>
 </body>
 </html>

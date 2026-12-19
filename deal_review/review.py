@@ -61,10 +61,15 @@ def active_clauses(deal: Deal, day: str) -> list[Clause]:
 
 
 def review(deal_id: str, as_of: str, reviewer: Selector, mode: str) -> dict:
-    """Screen one catalog period. The caller cannot submit facts or raw prompts."""
+    """Trusted offline evaluation entry point; never call this from an HTTP route."""
     deal = DEALS.get(deal_id)
     if deal is None:
         raise LookupError("Unknown deal")
+    return review_deal(deal_id, deal, as_of, reviewer, mode)
+
+
+def review_deal(deal_id: str, deal: Deal, as_of: str, reviewer: Selector, mode: str) -> dict:
+    """Screen an already entitlement-checked immutable deal (or offline fixture)."""
     period = next((p for p in deal.periods if p.date == as_of), None)
     if period is None:
         raise LookupError("Unknown period")

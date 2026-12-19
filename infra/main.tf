@@ -93,6 +93,18 @@ resource "google_cloud_run_v2_service" "review" {
         value = "vertex"
       }
       env {
+        name  = "DEAL_AUTH_MODE"
+        value = "google"
+      }
+      env {
+        name  = "DEAL_IDENTITY_AUDIENCE"
+        value = var.deal_identity_audience
+      }
+      env {
+        name  = "DEAL_IDENTITY_SUBJECTS_JSON"
+        value = jsonencode(var.deal_identity_subjects)
+      }
+      env {
         name  = "GOOGLE_CLOUD_PROJECT"
         value = var.project_id
       }

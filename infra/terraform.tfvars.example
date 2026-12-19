@@ -3,3 +3,10 @@ project_id   = "example-deals-123"
 image        = "us-central1-docker.pkg.dev/example-deals-123/demos/review@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 gemini_model = "REPLACE_WITH_SUPPORTED_GEMINI_ID"
 invokers     = ["user:reviewer@example.com"]
+
+# Use a separately configured application audience, and real verified subject IDs.
+# These values are illustrative only; do not deploy them.
+deal_identity_audience = "REPLACE_WITH_APPLICATION_TOKEN_AUDIENCE"
+deal_identity_subjects = {
+  "REPLACE_WITH_VERIFIED_SUBJECT" = "north-limited"
+}

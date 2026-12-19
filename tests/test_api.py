@@ -8,14 +8,20 @@ from deal_review.api import create_app
 from deal_review.vertex import VertexError
 
 
+DEMO_ENV = {"APP_MODE": "offline", "DEAL_AUTH_MODE": "synthetic"}
+DEMO_HEADER = {"X-Deal-Identity": "Bearer demo-north-full"}
+GOOGLE_ENV = {"APP_MODE": "vertex", "DEAL_AUTH_MODE": "google",
+              "DEAL_IDENTITY_AUDIENCE": "synthetic-app",
+              "DEAL_IDENTITY_SUBJECTS_JSON": '{"test-sub":"north-full"}'}
+GOOGLE_HEADER = {"X-Deal-Identity": "Bearer mock-token"}
 VALID = {"deal_id": "alder", "as_of": "2026-06-30"}
 
 
 class ApiTests(TestCase):
     def setUp(self):
-        with patch.dict(os.environ, {"APP_MODE": "offline"}, clear=True):
-            self.client = TestClient(create_app())
-        self.addCleanup(self.client.close)
+        with patch.dict(os.environ, DEMO_ENV, clear=True):
+            self.client = TestClient(create_app(), headers=DEMO_HEADER).__enter__()
+        self.addCleanup(self.client.__exit__, None, None, None)
 
     def test_catalog_and_page(self):
         self.assertEqual(self.client.get("/healthz").json()["mode"], "offline")
@@ -54,11 +60,13 @@ class ApiTests(TestCase):
             create_app()
 
     def test_vertex_path_does_not_disclose_upstream_failure(self):
-        with patch.dict(os.environ, {"APP_MODE": "vertex"}, clear=True), patch(
+        with patch.dict(os.environ, GOOGLE_ENV, clear=True), patch(
+            "deal_review.auth.verify_google", return_value={"sub": "test-sub"}
+        ), patch(
             "deal_review.api.selector"
         ) as factory:
             factory.return_value.select.side_effect = VertexError("private diagnostic")
-            with TestClient(create_app()) as client:
+            with TestClient(create_app(), headers=GOOGLE_HEADER) as client:
                 self.assertEqual(client.get("/api/catalog").json()["mode"], "vertex")
                 factory.return_value.select.assert_not_called()
                 response = client.post("/api/review", json=VALID)
@@ -79,10 +87,12 @@ class ApiTests(TestCase):
 
         post = Mock(side_effect=model)
         reviewer = VertexReviewer("synthetic-project", "global", "gemini-test", post)
-        with patch.dict(os.environ, {"APP_MODE": "vertex", "K_SERVICE": "test"}, clear=True), patch(
+        with patch.dict(os.environ, GOOGLE_ENV | {"K_SERVICE": "test"}, clear=True), patch(
+            "deal_review.auth.verify_google", return_value={"sub": "test-sub"}
+        ), patch(
             "deal_review.vertex.VertexReviewer.from_env", return_value=reviewer
         ):
-            with TestClient(create_app()) as client:
+            with TestClient(create_app(), headers=GOOGLE_HEADER) as client:
                 response = client.post("/api/review", json=VALID)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["metrics"]["headroom_usd"], -60_000)

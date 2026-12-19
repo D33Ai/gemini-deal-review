@@ -12,6 +12,8 @@ def check(browser, width):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(URL)
+    page.locator("#identity").fill("demo-north-full")
+    page.click("#sign-in")
     expect(page.locator("#mode")).to_have_text("Offline deterministic baseline")
     expect(page.locator("#status")).to_have_text("Meets minimum")
     expect(page.locator("#source")).to_have_text("AC-03")
@@ -34,7 +36,17 @@ def check(browser, width):
     expect(page.locator("#citation")).to_be_hidden()
     assert not errors, errors
     page.close()
-    print(f"Passed analyst flow at {width}px")
+    page = browser.new_page(viewport={"width": width, "height": 980})
+    page.goto(URL)
+    page.locator("#identity").fill("demo-south-reviewer")
+    page.click("#sign-in")
+    expect(page.locator("#deal option")).to_have_text(["South Alder", "South Cedar"])
+    expect(page.locator("#source")).to_have_text("SA-01")
+    page.click("#sign-out")
+    expect(page.locator("#identity")).to_be_visible()
+    expect(page.locator("#results")).to_be_hidden()
+    page.close()
+    print(f"Passed analyst and tenant-isolation flows at {width}px")
 
 
 if __name__ == "__main__":

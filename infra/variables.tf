@@ -71,3 +71,33 @@ variable "vertex_location" {
     error_message = "The adapter supports global and us-central1."
   }
 }
+
+variable "deal_identity_audience" {
+  type        = string
+  description = "Exact Google-signed application ID token audience (separate from Cloud Run invoker IAM)."
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.deal_identity_audience)) > 0
+    error_message = "Set the expected application token audience."
+  }
+}
+
+variable "deal_identity_subjects" {
+  type        = map(string)
+  description = "Explicit Google OIDC subject to synthetic reviewer enrollment. No email-based mapping."
+  nullable    = false
+
+  validation {
+    condition = (
+      length(var.deal_identity_subjects) > 0 &&
+      length(distinct(values(var.deal_identity_subjects))) == length(var.deal_identity_subjects) &&
+      alltrue([
+        for subject, principal in var.deal_identity_subjects :
+        length(trimspace(subject)) > 0 &&
+        contains(["north-full", "north-limited", "south-reviewer", "north-empty"], principal)
+      ])
+    )
+    error_message = "Map nonempty subjects to distinct, known synthetic reviewer enrollments."
+  }
+}

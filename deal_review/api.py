@@ -1,5 +1,6 @@
-"""Small HTTP boundary. Cloud Run IAM authenticates requests in the deployment."""
+"""HTTP boundary with independent app identity and deal-level entitlement checks."""
 
+from contextlib import asynccontextmanager
 import json
 import logging
 import os
@@ -11,7 +12,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from .review import catalog, review, selector
+from .access import AccessStore
+from .auth import IDENTITY_HEADER, authenticator_from_env
+from .review import review_deal, selector
 from .vertex import VertexError
 
 logger = logging.getLogger("uvicorn.error")
@@ -30,8 +33,32 @@ def create_app() -> FastAPI:
     mode = os.getenv("APP_MODE", "offline")
     if os.getenv("K_SERVICE") and mode != "vertex":
         raise RuntimeError("Cloud Run requires explicit vertex mode")
+    auth_mode, auth = authenticator_from_env(mode)
     engine = selector(mode)
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    store = AccessStore()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        try:
+            yield
+        finally:
+            store.close()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.access_store = store
+
+    async def authenticated(request: Request) -> str | None:
+        values = request.headers.getlist(IDENTITY_HEADER)
+        if len(values) != 1:
+            return None
+        scheme, sep, token = values[0].partition(" ")
+        if (scheme.lower() != "bearer" or not sep or not token or len(token) > 8192
+                or not token.isascii() or any(c.isspace() for c in token) or "," in token):
+            return None
+        return await run_in_threadpool(auth.authenticate, token)
+
+    def unauthorized():
+        return JSONResponse({"error": "Application identity required"}, 401)
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -50,18 +77,25 @@ def create_app() -> FastAPI:
 
     @app.get("/")
     def page(request: Request):
-        return HTMLResponse(PAGE.replace("<script>", f'<script nonce="{request.state.nonce}">'))
+        html = PAGE.replace("<!-- AUTH_MODE -->", "synthetic" if auth_mode == "synthetic" else "google")
+        return HTMLResponse(html.replace("<script>", f'<script nonce="{request.state.nonce}">'))
 
     @app.get("/healthz")
     def health():
         return {"status": "ok", "mode": mode}
 
     @app.get("/api/catalog")
-    def list_deals():
-        return {"mode": mode, "deals": catalog()}
+    async def list_deals(request: Request):
+        principal = await authenticated(request)
+        if principal is None:
+            return unauthorized()
+        return {"mode": mode, "deals": await run_in_threadpool(store.catalog, principal)}
 
     @app.post("/api/review")
     async def screen(request: Request):
+        principal = await authenticated(request)
+        if principal is None:
+            return unauthorized()
         if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
             return JSONResponse({"error": "JSON required"}, 415)
         body = bytearray()
@@ -81,7 +115,12 @@ def create_app() -> FastAPI:
 
         start = time.monotonic()
         try:
-            result = await run_in_threadpool(review, data["deal_id"], data["as_of"], engine, mode)
+            # The DB membership check happens before resolving any financial data,
+            # signed clauses or model packets. The lookup is re-run per request.
+            item = await run_in_threadpool(store.load, principal, data["deal_id"])
+            result = await run_in_threadpool(
+                review_deal, item.deal_id, item.record, data["as_of"], engine, mode
+            )
         except LookupError:
             return JSONResponse({"error": "Unknown deal or date"}, 404)
         except VertexError:
