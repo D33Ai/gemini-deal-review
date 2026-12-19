@@ -2,6 +2,11 @@
 
 ## Deployment boundary
 
+The [shared entitlement-store prototype](shared-entitlements.md) is local and
+synthetic only. It is not enabled by Terraform or in Cloud Run; the existing
+cloud example below is unchanged. Do not treat local SQLite as a distributed
+authorization service.
+
 Each service contains fictional records in two synthetic tenants. An authorized
 Cloud Run invoker still needs an independently verified application identity.
 A server-side entitlement join restricts catalog metadata, financial periods and

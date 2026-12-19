@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from .access import AccessStore
+from .access import AccessStore, EntitlementUnavailable
 from .auth import IDENTITY_HEADER, authenticator_from_env
 from .review import review_deal, selector
 from .vertex import VertexError
@@ -34,8 +34,11 @@ def create_app() -> FastAPI:
     if os.getenv("K_SERVICE") and mode != "vertex":
         raise RuntimeError("Cloud Run requires explicit vertex mode")
     auth_mode, auth = authenticator_from_env(mode)
+    database = os.environ.get("DEAL_ENTITLEMENT_DB")
+    if database is not None and (mode != "offline" or auth_mode != "synthetic" or os.getenv("K_SERVICE")):
+        raise RuntimeError("Shared SQLite prototype is local synthetic only")
     engine = selector(mode)
-    store = AccessStore()
+    store = AccessStore(database)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -59,6 +62,10 @@ def create_app() -> FastAPI:
 
     def unauthorized():
         return JSONResponse({"error": "Application identity required"}, 401)
+
+    def store_unavailable():
+        logger.warning("entitlement_store_unavailable")
+        return JSONResponse({"error": "Entitlement store unavailable"}, 503)
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -89,7 +96,10 @@ def create_app() -> FastAPI:
         principal = await authenticated(request)
         if principal is None:
             return unauthorized()
-        return {"mode": mode, "deals": await run_in_threadpool(store.catalog, principal)}
+        try:
+            return {"mode": mode, "deals": await run_in_threadpool(store.catalog, principal)}
+        except EntitlementUnavailable:
+            return store_unavailable()
 
     @app.post("/api/review")
     async def screen(request: Request):
@@ -121,6 +131,8 @@ def create_app() -> FastAPI:
             result = await run_in_threadpool(
                 review_deal, item.deal_id, item.record, data["as_of"], engine, mode
             )
+        except EntitlementUnavailable:
+            return store_unavailable()
         except LookupError:
             return JSONResponse({"error": "Unknown deal or date"}, 404)
         except VertexError:

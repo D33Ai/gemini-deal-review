@@ -1,5 +1,9 @@
 # Deal-level authorization and tenant isolation (synthetic reference)
 
+**December 19 follow-up:** an opt-in [persistent local prototype](shared-entitlements.md)
+demonstrates shared revocations across independent processes. The default demo
+and original cloud example described below are still process-local.
+
 **Do not deploy with client records.** This patch implements application-level access
 checks, in addition to (not in place of) the existing Cloud Run IAM gate.
 The application uses a process-local SQLite policy store and immutable fictional
