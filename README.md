@@ -26,6 +26,19 @@ Two fictional tenants use the same deal ID, `alder`. The June 30, 2026 review sh
 
 The [selector](deal_review/vertex.py) receives active clause IDs and text. Net operating income and debt service stay in Python. The [financial policy](deal_review/review.py) verifies the source ID and exact quote, checks the wording, and rounds required income up to the next whole dollar. Conflicting or ambiguous terms go to human review.
 
+### Persistent entitlement-store prototype
+
+The [shared store](docs/shared-entitlements.md) is an opt-in, local synthetic
+extension: independent app processes open the same SQLite file and see committed
+revocation on their next lookup. Restarting an app never reseeds that file. A
+database failure returns a generic 503 without an evidence packet or model call.
+
+[![Shared SQLite entitlement architecture](docs/shared-entitlement-architecture.svg)](docs/shared-entitlement-architecture.svg)
+
+[Run the shared-store demo](docs/shared-entitlements.md#use-the-prototype) ·
+[Prototype verification](docs/shared-entitlement-verification.md) ·
+[Acceptance tests](tests/test_shared_entitlements.py)
+
 ## Test results
 
 GitHub Actions verified the [access-control upgrade](https://github.com/D33Ai/gemini-deal-review/commit/407ca5bb049da489018f031907c5474c6472f3e1) against synthetic records. The offline financial results matched the [original scorecard](evals/offline.json) byte for byte.
@@ -93,7 +106,11 @@ Open [localhost](http://127.0.0.1:8080) with `demo-north-full` to try all five b
 
 ## Google Cloud and limitations
 
-The local demo uses public synthetic identities and an in-memory SQLite permission store per process. Revocation takes effect on the next request to that process. Real customer data would require durable permissions, consistent revocation across instances and a reviewed identity lifecycle.
+The default local demo uses public synthetic identities and an in-memory
+SQLite store per process. The opt-in shared-store prototype uses a single
+durable file for local processes; it does not support distributed/cloud policy
+storage. Real customer data would require a reviewed production permission
+service and identity lifecycle. See [prototype limits](docs/shared-entitlements.md#limits--next-architecture-step).
 
 The [Terraform configuration](infra/README.md) separates Cloud Run invocation access from the application's Google ID token check. Cloud mode expects an API client that supplies both credentials. The browser demo supports synthetic sign-in only.
 

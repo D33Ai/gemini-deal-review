@@ -1,0 +1,31 @@
+digraph shared_policy {
+  graph [bgcolor="#f4f7fb", pad="0.4", rankdir=TB, nodesep="0.60", ranksep="0.52", fontname="DejaVu Sans", fontcolor="#17253b", labelloc="t", labeljust="l", label=<<FONT POINT-SIZE="25"><B>Gemini Deal Review | shared entitlement store</B></FONT><BR/><FONT POINT-SIZE="13">Local prototype · synthetic fixtures · one durable policy file · no GCP deployment</FONT>>];
+  node [shape=box, style="rounded,filled", color="#b9c9dc", fillcolor="#ffffff", fontname="DejaVu Sans", fontsize=13, fontcolor="#17253b", margin="0.22,0.15", penwidth=1.4];
+  edge [color="#59718b", fontcolor="#344b64", fontname="DejaVu Sans", fontsize=11, arrowsize=0.7, penwidth=1.5];
+
+  caller [label=<<B>Authenticated demo callers</B><BR/><FONT POINT-SIZE="11">Verified principal only · never a caller-supplied tenant</FONT>>, fillcolor="#e6eef8", color="#7797bf"];
+  a [label=<<B>App worker A</B><BR/><FONT POINT-SIZE="11">Independent process · no grant cache</FONT>>];
+  b [label=<<B>App worker B / restarted worker</B><BR/><FONT POINT-SIZE="11">Independent process · no reseeding</FONT>>];
+  admin [label=<<B>Trusted local CLI</B><BR/><FONT POINT-SIZE="11">Explicit init once · transactional revoke</FONT>>, fillcolor="#fff4df", color="#d3a34b"];
+
+  db [shape=box, style="rounded,filled", fillcolor="#12334e", color="#12334e", fontcolor="#ffffff",
+      label=<<FONT POINT-SIZE="17"><B>Shared SQLite file</B></FONT><BR/><FONT POINT-SIZE="12">Enrollment → membership → deal</FONT><BR/><FONT POINT-SIZE="11">JOIN on principal + tenant + deal ID</FONT><BR/><FONT POINT-SIZE="11" COLOR="#c0d9ee">Fresh connection · mode=rw · foreign keys · atomic commit</FONT>>];
+  failure [label=<<B>503 · policy unavailable</B><BR/><FONT POINT-SIZE="11">Missing, locked, corrupt or invalid DB<BR/>No data · no model call · no fallback</FONT>>, fillcolor="#fff0ed", color="#d98579"];
+  denied [label=<<B>404 · unknown or denied</B><BR/><FONT POINT-SIZE="11">Catalog: assigned IDs only<BR/>No unauthorized data or model calls</FONT>>, fillcolor="#fff4df", color="#d3a34b"];
+  allowed [label=<<B>Entitled tenant + deal only</B><BR/><FONT POINT-SIZE="11">North alder ≠ South alder<BR/>Immutable synthetic financials and signed clauses</FONT>>, fillcolor="#e1f3ec", color="#72ae97"];
+  finance [label=<<B>Unchanged review pipeline</B><BR/><FONT POINT-SIZE="11">Scoped signed evidence → offline selector → exact citation check<BR/>Deterministic DSCR and whole-dollar headroom</FONT>>, fillcolor="#e1f3ec", color="#72ae97"];
+  result [label=<<FONT POINT-SIZE="17"><B>12 / 12</B></FONT> financial labels preserved<BR/><FONT POINT-SIZE="11">0 false clearances · original scorecard byte-identical</FONT>>, fillcolor="#d2ebe1", color="#51947d"];
+
+  caller -> a;
+  caller -> b;
+  {rank=same; a; b; admin}
+  a -> db [label="fresh lookup"];
+  b -> db [label="fresh lookup"];
+  admin -> db [label="commit revocation", color="#b47e28", fontcolor="#996818"];
+  {rank=same; failure; denied; allowed}
+  db -> failure [label="DB error", color="#ba6557"];
+  db -> denied [label="no membership", color="#b47e28"];
+  db -> allowed [label="entitled", color="#438d73"];
+  allowed -> finance [label="review"];
+  finance -> result [color="#438d73"];
+}

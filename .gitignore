@@ -15,3 +15,17 @@ crash.log
 report.json
 .DS_Store
 previews/
+# Local synthetic policy state is not source code.
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-journal
+*.sqlite3-journal
+*.db-journal
+*.sqlite-wal
+*.sqlite3-wal
+*.db-wal
+*.sqlite-shm
+*.sqlite3-shm
+*.db-shm
+.entitlements-*
