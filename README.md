@@ -28,21 +28,25 @@ The [selector](deal_review/vertex.py) receives active clause IDs and text. Net o
 
 ## Test results
 
-The local Python 3.12 run used synthetic data, an offline lexical selector and mocked Google services. The [saved financial scorecard](evals/offline.json) matched the new run byte for byte.
+GitHub Actions verified the [access-control upgrade](https://github.com/D33Ai/gemini-deal-review/commit/407ca5bb049da489018f031907c5474c6472f3e1) against synthetic records. The offline financial results matched the [original scorecard](evals/offline.json) byte for byte.
 
-| Check | Local result |
+| Check | Result |
 | --- | ---: |
-| [Access and tenant isolation tests](tests/test_access.py) | **14/14 passed** |
+| [Python suite](https://github.com/D33Ai/gemini-deal-review/actions/runs/50434219728/job/155614798178) | **43/43 passed** |
+| [Access and tenant isolation tests](tests/test_access.py) included in the suite | **14/14 passed** |
 | Financial reports matching the original gold labels | **12/12** |
 | Financial cases repeated through the authenticated API | **12/12** |
 | Incorrect clearances | **0** |
 | Correct source selections or abstentions before verification | 9/10 |
 | Cases sent to manual review before selection | 2 |
-| Full Python test suite, including access tests | 42 passed, 1 skipped |
+| [Container and browser checks](https://github.com/D33Ai/gemini-deal-review/actions/runs/50434219728/job/155614798009) | Passed at 390 and 1280 px |
+| [Terraform policy tests](https://github.com/D33Ai/gemini-deal-review/actions/runs/50434219769) using a mock provider | **6/6 passed** |
 
-The offline selector chose Canopy Hall's seasonal clause. The verifier detected two possible floors and sent it to manual review, preserving the correct final outcome. The skipped test requires Google’s authenticated HTTP transport dependencies. These results measure the synthetic regression cases. Live Gemini accuracy and Google Cloud access controls remain unverified.
+The offline selector chose Canopy Hall's seasonal clause. The verifier detected two possible floors and sent it to manual review, preserving the correct final outcome.
 
-After [installing the dependencies](#run-locally), reproduce the local checks with
+The local run passed 42 tests and skipped the Google HTTP transport test because its dependencies were unavailable. GitHub Actions installed the pinned dependencies and passed that test against a stubbed HTTP response. Google identity and model responses were simulated. Live Gemini accuracy and effective Cloud Run permissions remain unverified.
+
+After [installing the dependencies](#run-locally), run these commands to reproduce the financial and access checks.
 
 ```sh
 python -m unittest discover -s tests -v
@@ -50,7 +54,7 @@ python -m evals.run --json > report.json
 diff -u evals/offline.json report.json
 ```
 
-[Application checks](.github/workflows/checks.yml) also exercise the container and browser at 390 and 1280 pixels. [Terraform policy tests](infra/tests/policy.tftest.hcl) use a mock provider and plan-only runs.
+The [application workflow](.github/workflows/checks.yml) runs the browser checks against the offline Docker image. The [Terraform workflow](.github/workflows/terraform.yml) validates the configuration and runs [plan-only tests](infra/tests/policy.tftest.hcl).
 
 ## Run locally
 
